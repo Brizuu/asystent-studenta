@@ -8,6 +8,7 @@ Produkcja:  patrz cloud/README.md (Docker + Caddy, HTTPS).
 Konfiguracja (zmienne środowiskowe):
   CLOUD_DB          ścieżka do bazy SQLite (domyślnie cloud/cloud.db)
   ALLOWED_ORIGINS   adresy aplikacji (CORS), po przecinku; domyślnie lokalne 127.0.0.1/localhost
+  TERMINY_PASSWORD  hasło do dodawania terminów na stronie /terminy (domyślnie WIZ2026)
 """
 import base64
 import hashlib
@@ -50,7 +51,7 @@ class _Gzip(GZipMiddleware):
     """gzip tylko dla tekstu (strona aplikacji ~1 MB, JSON synchronizacji i czatu) — PDF-y i obrazy są już skompresowane."""
     async def __call__(self, scope, receive, send):
         path = scope.get("path", "") if scope["type"] == "http" else ""
-        if "/files/" in path or "/uploads/" in path or re.search(r"\.(png|jpe?g|gif|webp|pdf|zip|exe|apk|ogg|webm)$", path, re.I):
+        if "/files/" in path or "/uploads/" in path or "/terminy/api/file/" in path or re.search(r"\.(png|jpe?g|gif|webp|pdf|zip|exe|apk|ogg|webm)$", path, re.I):
             return await self.app(scope, receive, send)
         return await super().__call__(scope, receive, send)
 
@@ -725,6 +726,216 @@ def sync_devices(u=Depends(current_user)):
 def sync_forget_device(uid: str, u=Depends(current_user)):
     with db() as c:
         c.execute("DELETE FROM devices WHERE user_id=? AND device_uid=?", (u["id"], uid))
+    return {"ok": True}
+
+
+# ---------- TERMINY: wspólny kalendarz kolokwiów i zaliczeń roku (/terminy) ----------
+# Podgląd dla każdego bez logowania; dodawanie, poprawianie i usuwanie tylko z hasłem roku.
+# Hasło sprawdza serwer (nie ma go w kodzie strony); można je zmienić zmienną TERMINY_PASSWORD.
+TERMINY_PASSWORD = os.getenv("TERMINY_PASSWORD", "WIZ2026")
+TERMINY_PAGE = Path(__file__).parent / "site" / "terminy.html"
+TERMINY_TYPES = {"kolokwium", "egzamin", "zaliczenie", "projekt", "zadanie"}
+with db() as _c:
+    _c.executescript("""
+CREATE TABLE IF NOT EXISTS deadlines (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    day        TEXT NOT NULL,                     -- RRRR-MM-DD
+    time       TEXT DEFAULT '',                   -- GG:MM albo pusto
+    type       TEXT NOT NULL,
+    subject    TEXT NOT NULL,
+    title      TEXT DEFAULT '',
+    place      TEXT DEFAULT '',
+    note       TEXT DEFAULT '',
+    created_at TEXT DEFAULT (datetime('now')),
+    updated_at TEXT DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS ix_deadlines_day ON deadlines(day);
+CREATE TABLE IF NOT EXISTS deadline_files (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,   -- numery się nie powtarzają (pliki są długo w pamięci przeglądarki)
+    deadline_id INTEGER NOT NULL REFERENCES deadlines(id) ON DELETE CASCADE,
+    name        TEXT NOT NULL,
+    mime        TEXT NOT NULL,
+    size        INTEGER NOT NULL,
+    data        BLOB NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_dfiles_dl ON deadline_files(deadline_id);
+""")
+# załączniki terminów: zdjęcia (strona zmniejsza je do ok. 1600 px), PDF-y i dokumenty z zajęć
+TERMINY_MAX_FILES, TERMINY_MAX_FILE, TERMINY_MAX_BATCH = 8, 15_000_000, 45_000_000
+TERMINY_EXT = {   # rozszerzenie → typ; tylko zdjęcia i PDF otwierają się w przeglądarce, reszta się pobiera
+    "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp", "gif": "image/gif", "heic": "image/heic",
+    "pdf": "application/pdf", "txt": "text/plain", "csv": "text/csv", "md": "text/markdown",
+    "doc": "application/msword", "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "xls": "application/vnd.ms-excel", "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "ppt": "application/vnd.ms-powerpoint", "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "odt": "application/vnd.oasis.opendocument.text", "ods": "application/vnd.oasis.opendocument.spreadsheet",
+    "odp": "application/vnd.oasis.opendocument.presentation", "rtf": "application/rtf",
+    "zip": "application/zip", "rar": "application/vnd.rar", "7z": "application/x-7z-compressed",
+    "py": "text/plain", "java": "text/plain", "c": "text/plain", "cpp": "text/plain", "sql": "text/plain", "r": "text/plain", "ipynb": "application/json",
+}
+_INLINE_MAGIC = {"image/jpeg": (b"\xff\xd8\xff",), "image/png": (b"\x89PNG\r\n\x1a\n",), "image/gif": (b"GIF87a", b"GIF89a"), "application/pdf": (b"%PDF-",)}
+_term_fails: dict[str, deque] = defaultdict(deque)
+
+
+def _term_auth(request: Request, password: str):
+    """Hasło roku; po 15 błędnych próbach z jednego adresu w 10 minut — przerwa."""
+    ip = request.headers.get("x-real-ip") or (request.client.host if request.client else "?")
+    q, now = _term_fails[ip], time.time()
+    while q and q[0] < now - 600:
+        q.popleft()
+    if len(q) >= 15:
+        raise HTTPException(429, "Za dużo prób z błędnym hasłem. Spróbuj za kilka minut.")
+    if not hmac.compare_digest((password or "").strip().encode(), TERMINY_PASSWORD.encode()):
+        q.append(now)
+        raise HTTPException(403, "Nieprawidłowe hasło.")
+
+
+class TermPw(BaseModel):
+    password: str = ""
+
+
+class Deadline(TermPw):
+    day: str
+    time: str = ""
+    type: str
+    subject: str
+    title: str = ""
+    place: str = ""
+    note: str = ""
+    files_add: list[dict] = []      # nowe załączniki: {"name": "zadanie.pdf", "data": "<base64 albo data URL>"}
+    files_remove: list[int] = []    # id załączników do usunięcia
+
+
+def _term_file(f: dict) -> tuple[str, str, bytes]:
+    name = re.sub(r"[\\/\x00-\x1f]", "_", str(f.get("name") or "plik")).strip()[:120] or "plik"
+    ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    if ext not in TERMINY_EXT:
+        raise HTTPException(400, f"Nie można dołączyć pliku „{name}”. Pasują zdjęcia, PDF, dokumenty Office i OpenOffice, tekst oraz ZIP.")
+    data = str(f.get("data") or "")
+    data = data.split(",", 1)[1] if data.startswith("data:") else data
+    try:
+        raw = base64.b64decode(data, validate=False)
+    except ValueError:
+        raise HTTPException(400, f"Nie udało się odczytać pliku „{name}”.")
+    if not raw:
+        raise HTTPException(400, f"Plik „{name}” jest pusty.")
+    if len(raw) > TERMINY_MAX_FILE:
+        raise HTTPException(400, f"Plik „{name}” jest za duży (najwyżej {TERMINY_MAX_FILE // 1_000_000} MB).")
+    mime = TERMINY_EXT[ext]
+    if mime == "image/webp" and not (raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"):
+        mime = "application/octet-stream"
+    elif mime in _INLINE_MAGIC and not raw.startswith(_INLINE_MAGIC[mime]):
+        mime = "application/octet-stream"   # rozszerzenie nie pasuje do treści — tylko do pobrania
+    return name, mime, raw
+
+
+def _term_save_files(c, did: int, p: "Deadline"):
+    if p.files_remove:
+        c.executemany("DELETE FROM deadline_files WHERE id=? AND deadline_id=?", [(int(i), did) for i in p.files_remove])
+    have = c.execute("SELECT COUNT(*) FROM deadline_files WHERE deadline_id=?", (did,)).fetchone()[0]
+    if have + len(p.files_add) > TERMINY_MAX_FILES:
+        raise HTTPException(400, f"Do jednego terminu można dołączyć najwyżej {TERMINY_MAX_FILES} plików.")
+    total = 0
+    for f in p.files_add:
+        name, mime, raw = _term_file(f)
+        total += len(raw)
+        if total > TERMINY_MAX_BATCH:
+            raise HTTPException(400, "Za dużo naraz. Dodaj część plików, zapisz, a resztę w kolejnej edycji.")
+        c.execute("INSERT INTO deadline_files (deadline_id, name, mime, size, data) VALUES (?,?,?,?,?)", (did, name, mime, len(raw), raw))
+
+
+def _term_clean(p: Deadline) -> dict:
+    import datetime as _dt
+    try:
+        _dt.date.fromisoformat(p.day)
+    except ValueError:
+        raise HTTPException(400, "Podaj poprawną datę.")
+    t = (p.time or "").strip()
+    if t and not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t):
+        raise HTTPException(400, "Godzina w formacie GG:MM, np. 09:45.")
+    if p.type not in TERMINY_TYPES:
+        raise HTTPException(400, "Wybierz rodzaj terminu.")
+    subject = p.subject.strip()[:80]
+    if not subject:
+        raise HTTPException(400, "Podaj przedmiot.")
+    return {"day": p.day, "time": t, "type": p.type, "subject": subject, "title": p.title.strip()[:120],
+            "place": p.place.strip()[:80], "note": p.note.strip()[:500]}
+
+
+def _term_rows(c) -> list[dict]:
+    files: dict[int, list[dict]] = defaultdict(list)
+    for r in c.execute("SELECT id, deadline_id, name, mime, size FROM deadline_files ORDER BY id"):
+        files[r["deadline_id"]].append({"id": r["id"], "name": r["name"], "mime": r["mime"], "size": r["size"]})
+    return [{**dict(r), "files": files.get(r["id"], [])}
+            for r in c.execute("SELECT id, day, time, type, subject, title, place, note FROM deadlines ORDER BY day, time = '', time, id")]
+
+
+@app.get("/terminy", response_class=HTMLResponse, include_in_schema=False)
+@app.get("/terminy/", response_class=HTMLResponse, include_in_schema=False)
+def terminy_page():
+    if not TERMINY_PAGE.exists():
+        return HTMLResponse("<h1>Strona terminów nie jest wgrana.</h1>", status_code=404)
+    return HTMLResponse(TERMINY_PAGE.read_text(encoding="utf-8"), headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/terminy/api")
+def terminy_list(response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    with db() as c:
+        return _term_rows(c)
+
+
+@app.get("/terminy/api/file/{fid}")
+def terminy_file(fid: int, download: int = 0):
+    from urllib.parse import quote
+    with db() as c:
+        r = c.execute("SELECT name, mime, data FROM deadline_files WHERE id=?", (fid,)).fetchone()
+    if not r:
+        raise HTTPException(404, "Nie ma takiego pliku.")
+    inline = not download and (r["mime"] in _INLINE_MAGIC or r["mime"] == "image/webp")
+    mime = r["mime"] if inline else "application/octet-stream"
+    disp = f"{'inline' if inline else 'attachment'}; filename*=UTF-8''{quote(r['name'])}"
+    return Response(bytes(r["data"]), media_type=mime, headers={
+        "Content-Disposition": disp, "X-Content-Type-Options": "nosniff", "Cache-Control": "public, max-age=31536000, immutable"})
+
+
+@app.post("/terminy/api/check")
+def terminy_check(p: TermPw, request: Request):
+    _term_auth(request, p.password)
+    return {"ok": True}
+
+
+@app.post("/terminy/api")
+def terminy_add(p: Deadline, request: Request):
+    _term_auth(request, p.password)
+    f = _term_clean(p)
+    with db() as c:
+        if c.execute("SELECT COUNT(*) FROM deadlines").fetchone()[0] >= 2000:
+            raise HTTPException(400, "Kalendarz jest pełny. Usuń stare terminy.")
+        cur = c.execute("INSERT INTO deadlines (day, time, type, subject, title, place, note) VALUES (?,?,?,?,?,?,?)",
+                        (f["day"], f["time"], f["type"], f["subject"], f["title"], f["place"], f["note"]))
+        _term_save_files(c, cur.lastrowid, p)   # błąd pliku cofa też sam termin (jedna transakcja)
+        return {"id": cur.lastrowid, **f}
+
+
+@app.put("/terminy/api/{did}")
+def terminy_edit(did: int, p: Deadline, request: Request):
+    _term_auth(request, p.password)
+    f = _term_clean(p)
+    with db() as c:
+        n = c.execute("UPDATE deadlines SET day=?, time=?, type=?, subject=?, title=?, place=?, note=?, updated_at=datetime('now') WHERE id=?",
+                      (f["day"], f["time"], f["type"], f["subject"], f["title"], f["place"], f["note"], did)).rowcount
+        if not n:
+            raise HTTPException(404, "Tego terminu już nie ma.")
+        _term_save_files(c, did, p)
+    return {"id": did, **f}
+
+
+@app.post("/terminy/api/{did}/delete")
+def terminy_delete(did: int, p: TermPw, request: Request):
+    _term_auth(request, p.password)
+    with db() as c:
+        c.execute("DELETE FROM deadlines WHERE id=?", (did,))
     return {"ok": True}
 
 

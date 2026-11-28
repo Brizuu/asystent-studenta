@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terminy WIZ 2026</title>
+<meta name="description" content="Kolokwia, zaliczenia, projekty i egzaminy roku WIZ 2026 w jednym kalendarzu.">
+<meta name="theme-color" content="#0B0E14">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234A8AEA'/%3E%3Cg fill='none' stroke='white' stroke-width='3.6' stroke-linecap='round'%3E%3Crect x='15' y='18' width='34' height='30' rx='5'/%3E%3Cpath d='M15 28h34M24 13v9M40 13v9'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- strona serwowana przez cloud/app.py pod /terminy; terminy w tabeli deadlines, zmiany tylko z hasłem roku -->
+<style>
+:root{--bg:#0B0E14;--card:#121722;--card2:#171D2A;--line:rgba(255,255,255,.08);--ink:#EEF1F6;--soft:#9AA3B2;--dim:#7A8394;--acc:#5A96F2;--acc2:#8DB6FF;--btn:#E6EDF9;--err:#F19A93;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:15.5px/1.55 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60vmax 40vmax at 85% -10%,rgba(36,69,127,.45),transparent 70%)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;padding:36px 32px 64px;display:grid;grid-template-columns:minmax(0,1fr) 420px;grid-template-areas:"head side" "list side";column-gap:44px;align-items:start}
+.top{grid-area:head}
+h1{font-size:46px;line-height:1.02;font-weight:800;letter-spacing:-.035em}
+.lead{color:var(--soft);font-size:16.5px;margin-top:10px;max-width:34em}
+main{grid-area:list}
+aside{grid-area:side;position:sticky;top:24px;display:flex;flex-direction:column;gap:14px}
+.add{display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:14px;background:var(--btn);color:#0B0E14;font-weight:800;font-size:15.5px;cursor:pointer;transition:background .15s}
+.add:hover{background:#fff}
+.add svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+/* kalendarz */
+.cal{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
+.c-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.c-head b{font-size:18px;font-weight:800}
+.c-nav{display:flex;gap:6px}
+.c-nav button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:16px}
+.c-nav button:hover{background:rgba(255,255,255,.06)}
+.c-nav .today-btn{width:auto;padding:0 10px;font-size:13px;font-weight:700}
+.c-wd,.c-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.c-wd{color:var(--dim);font-size:12px;font-weight:600;text-align:center;margin-bottom:4px}
+.c-day{min-height:60px;border-radius:9px;background:rgba(255,255,255,.025);padding:5px;display:flex;flex-direction:column;gap:3px;border:1px solid transparent;overflow:hidden;cursor:pointer;text-align:left;transition:background .15s}
+.c-day:hover{background:rgba(255,255,255,.06)}
+.c-day.out{opacity:.32}.c-day.today{border-color:var(--acc)}
+.c-day .n{font-size:12px;font-weight:700;color:var(--soft)}.c-day.today .n{color:var(--acc2)}
+.ev{font-size:10.5px;line-height:1.25;padding:2px 4px;border-radius:5px;background:color-mix(in srgb,var(--c) 20%,transparent);border-left:2px solid var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-more{font-size:10.5px;color:var(--dim);padding-left:3px}
+.lg{display:flex;flex-wrap:wrap;gap:8px 14px;color:var(--soft);font-size:13px;padding:0 4px}
+.lg span{display:inline-flex;align-items:center;gap:6px}.lg i{width:8px;height:8px;border-radius:3px;background:var(--c)}
+/* lista */
+.wk{margin-top:36px}
+.wk h2{font-size:14.5px;font-weight:700;color:var(--soft);padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.22);display:flex;justify-content:space-between;gap:12px}
+.wk h2 span:last-child{color:var(--dim);font-weight:500}
+.row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:16px;padding:16px 8px;margin:0 -8px;border-bottom:1px solid var(--line);border-radius:12px;transition:background .6s}
+.row.flash{background:rgba(90,150,242,.14);transition:none}
+.dn{font-size:34px;font-weight:800;line-height:.95;letter-spacing:-.03em}
+.dn small{display:block;font-size:12.5px;font-weight:600;color:var(--dim);letter-spacing:0;margin-top:6px}
+.mid{min-width:0}
+.mid b{font-size:17px;font-weight:700;display:block;overflow-wrap:anywhere}
+.meta{color:var(--soft);font-size:14px;margin-top:2px;overflow-wrap:anywhere}
+.note{color:var(--dim);font-size:13.5px;margin-top:4px;white-space:pre-line;overflow-wrap:anywhere}
+.tp{display:inline-flex;align-items:center;gap:7px;margin-top:8px;font-size:12.5px;font-weight:700;padding:2px 9px 2px 7px;border-radius:999px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.tp i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.side-r{display:flex;flex-direction:column;align-items:flex-end;gap:8px;padding-top:6px}
+.cd{font-size:13.5px;font-weight:700;color:var(--soft);white-space:nowrap}.cd.soon{color:#F0C56E}.cd.now{color:#FF9A8F}
+.acts{display:flex;gap:4px;opacity:0;transition:opacity .15s}
+.row:hover .acts,.row:focus-within .acts{opacity:1}
+.acts button{width:32px;height:32px;border-radius:9px;border:0;background:transparent;color:var(--dim);cursor:pointer;display:grid;place-items:center}
+.acts button:hover{background:rgba(255,255,255,.07);color:var(--ink)}
+.acts svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.row.past{opacity:.55}
+.empty{margin-top:36px;padding:28px;border:1px dashed rgba(255,255,255,.16);border-radius:18px;color:var(--soft)}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+.more{margin-top:24px;background:none;border:1px solid var(--line);border-radius:12px;padding:10px 16px;color:var(--soft);font-weight:700;cursor:pointer}
+.more:hover{color:var(--ink);background:rgba(255,255,255,.04)}
+.foot{margin-top:40px;color:var(--dim);font-size:13px}
+.foot a{color:var(--soft)}
+.files{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;margin-top:10px}
+.thumb{width:72px;height:72px;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.12);background:#0E131C;padding:0;cursor:zoom-in;display:block}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.fchip{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:7px 12px 7px 8px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:var(--ink);text-decoration:none;font-size:13.5px;font-weight:600}
+.fchip:hover{background:rgba(255,255,255,.07)}
+.fchip .ext{flex:none;font-size:10.5px;font-weight:800;padding:3px 5px;border-radius:5px;background:rgba(141,182,255,.16);color:var(--acc2);text-transform:uppercase}
+.fchip .ext.pdf{background:rgba(229,103,95,.18);color:#F19A93}
+.fchip .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.fchip small{color:var(--dim);font-weight:500;white-space:nowrap}
+.att{display:flex;flex-direction:column;gap:8px}
+.att-list{display:flex;flex-direction:column;gap:6px}
+.att-list:empty{display:none}
+.att-i{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 8px;border-radius:10px;background:rgba(255,255,255,.04);font-size:13.5px}
+.att-i img{width:36px;height:36px;border-radius:7px;object-fit:cover;flex:none}
+.att-i .ext{flex:none;width:36px;height:36px;border-radius:7px;display:grid;place-items:center;font-size:10.5px;font-weight:800;background:rgba(141,182,255,.14);color:var(--acc2);text-transform:uppercase}
+.att-i .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.att-i small{color:var(--dim);white-space:nowrap}
+.att-i button{width:30px;height:30px;flex:none;border:0;border-radius:8px;background:transparent;color:var(--dim);cursor:pointer;font-size:18px;line-height:1}
+.att-i button:hover{background:rgba(255,255,255,.08);color:var(--ink)}
+.att-add{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;border:1px dashed rgba(255,255,255,.22);border-radius:12px;padding:10px 14px;background:transparent;color:var(--ink);font-weight:700;font-size:14px;cursor:pointer}
+.att-add:hover{background:rgba(255,255,255,.05)}
+.att-add svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.att-hint{font-size:12.5px;color:var(--dim)}
+#lb{width:auto;max-width:calc(100vw - 24px);background:transparent;border:0;box-shadow:none;padding:0}
+#lb img{display:block;max-width:calc(100vw - 24px);max-height:calc(100dvh - 90px);border-radius:12px}
+#lb .lb-b{display:flex;justify-content:center;gap:8px;margin-top:10px}
+.skel{height:76px;border-radius:12px;background:rgba(255,255,255,.04);margin-top:12px}
+/* okno */
+dialog{margin:auto;width:min(580px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:0;background:#141A24;color:var(--ink);box-shadow:0 40px 90px -30px rgba(0,0,0,.9)}
+dialog::backdrop{background:rgba(5,8,14,.72)}
+dialog[open]{animation:pop .22s var(--ease)}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.dlg{padding:22px 24px;display:flex;flex-direction:column;gap:12px}
+.dlg h3{font-size:21px;font-weight:800;letter-spacing:-.01em}
+.dlg .sub{color:var(--soft);font-size:14.5px;margin-top:-8px}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld>span{font-size:13.5px;font-weight:700;color:var(--soft)}
+.fld>span em{font-style:normal;font-weight:500;color:var(--dim)}
+.fld input,.fld textarea{width:100%;padding:10px 13px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);outline:none;color-scheme:dark}
+.fld textarea{resize:vertical;min-height:46px}
+.fld input:focus,.fld textarea:focus{border-color:rgba(141,182,255,.7);box-shadow:0 0 0 3px rgba(90,150,242,.18)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+.types{display:flex;flex-wrap:wrap;gap:6px}
+.types label{position:relative;cursor:pointer}
+.types input{position:absolute;opacity:0;pointer-events:none}
+.types span{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.12);font-size:13.5px;font-weight:700;color:var(--soft)}
+.types span i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.types input:checked+span{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--ink)}
+.types input:focus-visible+span{outline:2px solid var(--acc2);outline-offset:2px}
+.pw{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.pw .chk{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13.5px;color:var(--soft);cursor:pointer}
+.pw .chk input{width:16px;height:16px;accent-color:var(--acc)}
+.err{color:var(--err);font-size:14px;min-height:0}
+.err:empty{display:none}
+.btns{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:4px}
+.btns .sp{flex:1}
+.b{border:0;border-radius:12px;padding:11px 18px;font-weight:800;cursor:pointer;background:var(--btn);color:#0B0E14}
+.b:hover{background:#fff}.b[disabled]{opacity:.6;cursor:default}
+.b.ghost{background:transparent;color:var(--ink);border:1px solid rgba(255,255,255,.14)}
+.b.ghost:hover{background:rgba(255,255,255,.06)}
+.b.danger{background:#E5675F;color:#fff}.b.danger:hover{background:#ec7a72}
+.b.link{background:none;color:#F19A93;padding:11px 4px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:#1C2433;border:1px solid rgba(255,255,255,.12);padding:12px 18px;border-radius:14px;font-weight:700;font-size:14.5px;transition:opacity .2s,transform .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:980px){
+  .wrap{grid-template-columns:1fr;grid-template-areas:"head" "side" "list";padding:22px 16px 44px}
+  h1{font-size:34px}.lead{font-size:15.5px}
+  aside{position:static;margin-top:20px}
+  .c-day{min-height:42px}.ev{font-size:0;height:5px;padding:0;border:0;background:var(--c)}.c-more{display:none}
+  .row{grid-template-columns:50px minmax(0,1fr);gap:12px}.dn{font-size:28px}
+  .side-r{grid-column:2;flex-direction:row;align-items:center;justify-content:space-between;padding-top:0}
+  .acts{opacity:1}
+  .two{grid-template-columns:1fr 1fr}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top"><h1>Terminy WIZ 2026</h1><p class="lead">Kolokwia, zaliczenia, projekty i egzaminy całego roku. Zobaczyć może każdy, dodać tylko z hasłem.</p></div>
+ <aside>
+  <button class="add" id="add-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Dodaj termin</button>
+  <section class="cal" aria-label="Kalendarz miesiąca">
+   <div class="c-head"><b id="c-title"></b><span class="c-nav"><button type="button" class="today-btn" id="c-today">Dziś</button><button type="button" id="c-prev" aria-label="Poprzedni miesiąc">‹</button><button type="button" id="c-next" aria-label="Następny miesiąc">›</button></span></div>
+   <div class="c-wd" aria-hidden="true"><span>pn</span><span>wt</span><span>śr</span><span>cz</span><span>pt</span><span>sb</span><span>nd</span></div>
+   <div class="c-days" id="c-days"></div>
+  </section>
+  <div class="lg" id="lg"></div>
+ </aside>
+ <main id="list"><div class="skel"></div><div class="skel"></div><div class="skel"></div></main>
+</div>
+
+<dialog id="dlg"><form class="dlg" id="form" method="dialog" novalidate>
+ <h3 id="f-title">Nowy termin</h3>
+ <label class="fld"><span>Przedmiot</span><input id="f-subject" maxlength="80" placeholder="np. Analiza matematyczna" autocomplete="off" list="subjects"></label>
+ <datalist id="subjects"></datalist>
+ <div class="fld"><span>Rodzaj</span><div class="types" id="f-types"></div></div>
+ <label class="fld"><span>Co dokładnie <em>(opcjonalnie)</em></span><input id="f-what" maxlength="120" placeholder="np. Kolokwium nr 2, rozdziały 3–5" autocomplete="off"></label>
+ <div class="two"><label class="fld"><span>Data</span><input id="f-day" type="date"></label><label class="fld"><span>Godzina <em>(opcjonalnie)</em></span><input id="f-time" type="time"></label></div>
+ <label class="fld"><span>Sala lub miejsce <em>(opcjonalnie)</em></span><input id="f-place" maxlength="80" placeholder="np. A-1, s. 112 albo eKursy" autocomplete="off"></label>
+ <label class="fld"><span>Opis <em>(opcjonalnie)</em></span><textarea id="f-note" rows="2" maxlength="500" placeholder="np. treść zadania przyszła na maila uczelnianego, przynieść kalkulator"></textarea></label>
+ <div class="fld"><span>Załączniki <em>(opcjonalnie)</em></span><div class="att"><div class="att-list" id="f-files"></div>
+  <button type="button" class="att-add" id="f-addfile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5 5 0 01-7.1-7.1l8.6-8.6a3.3 3.3 0 014.7 4.7l-8.6 8.6a1.7 1.7 0 01-2.4-2.4l7.9-7.9"/></svg>Dodaj zdjęcie lub plik</button>
+  <span class="att-hint">Zdjęcia, PDF, Word, Excel, PowerPoint, ZIP. Do 15 MB na plik.</span>
+  <input type="file" id="f-file" multiple hidden accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,.rtf,.txt,.csv,.md,.zip,.rar,.7z,.py,.java,.c,.cpp,.sql,.r,.ipynb"></div></div>
+ <div class="pw" id="f-pwbox"><label class="fld"><span>Hasło roku</span><input id="f-pw" type="password" autocomplete="off" placeholder="Hasło do dodawania terminów"></label>
+  <label class="chk"><input type="checkbox" id="f-remember" checked>Zapamiętaj na tym urządzeniu</label></div>
+ <p class="err" id="f-err" role="alert"></p>
+ <div class="btns"><button type="button" class="b link" id="f-del" hidden>Usuń termin</button><span class="sp"></span><button type="button" class="b ghost" id="f-cancel">Anuluj</button><button type="submit" class="b" id="f-save">Zapisz termin</button></div>
+</form></dialog>
+
+<dialog id="ddlg"><div class="dlg">
+ <h3>Usunąć termin?</h3><p class="sub" id="d-what"></p>
+ <div class="pw" id="d-pwbox"><label class="fld"><span>Hasło roku</span><input id="d-pw" type="password" autocomplete="off"></label></div>
+ <p class="err" id="d-err" role="alert"></p>
+ <div class="btns"><button type="button" class="b ghost" id="d-cancel">Anuluj</button><button type="button" class="b danger" id="d-ok">Usuń</button></div>
+</div></dialog>
+<dialog id="lb"><img id="lb-img" alt=""><div class="lb-b"><a class="b ghost" id="lb-open" target="_blank" rel="noopener">Otwórz oryginał</a><button type="button" class="b" id="lb-close">Zamknij</button></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const API=location.pathname.replace(/\/+$/,'')+'/api';
+const TYPES={kolokwium:{l:'Kolokwium',c:'#E3B25C'},egzamin:{l:'Egzamin',c:'#E5675F'},zaliczenie:{l:'Zaliczenie',c:'#5A96F2'},projekt:{l:'Projekt',c:'#4FD1B8'},zadanie:{l:'Zadanie',c:'#B08CF0'}};
+const MONTHS=['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
+const MONTHS_G=['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
+const WD=['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d;};
+const monday=d=>{const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return x;};
+const daysTo=s=>Math.round((parse(s)-today())/864e5);
+const plural=(n,a,b,c)=>n===1?a:(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?b:c;
+const inDays=n=>n<0?(n===-1?'wczoraj':`${-n} ${plural(-n,'dzień','dni','dni')} temu`):n===0?'dziś':n===1?'jutro':`za ${n} dni`;
+const store={get:k=>{try{return localStorage.getItem(k)||sessionStorage.getItem(k)||''}catch(_){return''}},
+  set:(k,v,keep)=>{try{(keep?localStorage:sessionStorage).setItem(k,v);(keep?sessionStorage:localStorage).removeItem(k);}catch(_){}},
+  del:k=>{try{localStorage.removeItem(k);sessionStorage.removeItem(k);}catch(_){}}};
+const PWK='terminy_pw';
+
+let ITEMS=[], view=(()=>{const d=today();return new Date(d.getFullYear(),d.getMonth(),1);})(), showPast=false, loaded=false;
+
+async function req(url,opt={}){
+  const r=await fetch(url,{...opt,headers:{'Content-Type':'application/json'}});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(typeof d.detail==='string'?d.detail:'Nie udało się połączyć z serwerem. Spróbuj ponownie.');e.status=r.status;throw e;}
+  return d;
+}
+async function load(){
+  try{ITEMS=await req(API);loaded=true;}catch(e){if(!loaded){$('#list').innerHTML=`<div class="empty"><b>Nie udało się wczytać terminów</b>Sprawdź połączenie z internetem i odśwież stronę.</div>`;}return;}
+  render();
+}
+function render(){renderCal();renderList();
+  $('#subjects').innerHTML=[...new Set(ITEMS.map(x=>x.subject))].sort((a,b)=>a.localeCompare(b,'pl')).map(s=>`<option value="${esc(s)}">`).join('');}
+
+/* ---------- kalendarz ---------- */
+function renderCal(){
+  const y=view.getFullYear(),m=view.getMonth(),f=new Date(y,m,1),st=new Date(y,m,1-((f.getDay()+6)%7)),T=+today();
+  $('#c-title').textContent=MONTHS[m]+' '+y;
+  const rows=Math.ceil(((f.getDay()+6)%7+new Date(y,m+1,0).getDate())/7); let h='';
+  for(let i=0;i<rows*7;i++){const d=new Date(st);d.setDate(st.getDate()+i);const k=iso(d),evs=ITEMS.filter(x=>x.day===k);
+    const lab=`${d.getDate()} ${MONTHS_G[d.getMonth()]}`+(evs.length?`: ${evs.map(e=>TYPES[e.type].l+' '+e.subject).join(', ')}`:', brak terminów');
+    h+=`<button type="button" class="c-day${d.getMonth()!==m?' out':''}${+d===T?' today':''}" data-d="${k}" aria-label="${esc(lab)}"><span class="n">${d.getDate()}</span>${evs.slice(0,2).map(e=>`<span class="ev" style="--c:${TYPES[e.type].c}">${esc(e.subject)}</span>`).join('')}${evs.length>2?`<span class="c-more">+${evs.length-2}</span>`:''}</button>`;}
+  $('#c-days').innerHTML=h;
+}
+$('#c-prev').onclick=()=>{view.setMonth(view.getMonth()-1);renderCal();};
+$('#c-next').onclick=()=>{view.setMonth(view.getMonth()+1);renderCal();};
+$('#c-today').onclick=()=>{const d=today();view=new Date(d.getFullYear(),d.getMonth(),1);renderCal();};
+$('#c-days').onclick=e=>{const b=e.target.closest('.c-day');if(!b)return;const k=b.dataset.d;
+  const it=ITEMS.find(x=>x.day===k);
+  if(!it){openForm(null,k);return;}
+  if(k<iso(today())&&!showPast){showPast=true;renderList();}
+  const row=document.querySelector(`.row[data-id="${it.id}"]`);if(!row)return;
+  row.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});
+  document.querySelectorAll(`.row`).forEach(r=>{if(ITEMS.find(x=>x.id==r.dataset.id)?.day===k){r.classList.add('flash');setTimeout(()=>r.classList.remove('flash'),900);}});};
+$('#lg').innerHTML=Object.values(TYPES).map(t=>`<span style="--c:${t.c}"><i></i>${t.l}</span>`).join('');
+
+/* ---------- lista tydzień po tygodniu ---------- */
+const ICON_EDIT='<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>';
+const ICON_DEL='<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+function rowHTML(e){const d=parse(e.day),n=daysTo(e.day),T=TYPES[e.type]||TYPES.zadanie;
+  const meta=[e.title,e.time?'godz. '+e.time:'',e.place].filter(Boolean).map(esc).join(', ');
+  return `<div class="row${n<0?' past':''}" data-id="${e.id}" style="--c:${T.c}"><div class="dn">${d.getDate()}<small>${WD[d.getDay()]}</small></div>
+    <div class="mid"><b>${esc(e.subject)}</b>${meta?`<div class="meta">${meta}</div>`:''}${e.note?`<div class="note">${esc(e.note)}</div>`:''}${filesHTML(e.files)}<span class="tp"><i></i>${T.l}</span></div>
+    <div class="side-r"><span class="cd${n>=0&&n<=1?' now':n>=0&&n<=5?' soon':''}">${inDays(n)}</span><span class="acts"><button type="button" data-edit="${e.id}" aria-label="Popraw termin">${ICON_EDIT}</button><button type="button" data-del="${e.id}" aria-label="Usuń termin">${ICON_DEL}</button></span></div></div>`;}
+const IMG=/^image\/(jpeg|png|webp|gif)$/;
+const extOf=n=>(n.includes('.')?n.split('.').pop():'plik').slice(0,4);
+const kb=b=>b>=1e6?(b/1e6).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(b/1e3))+' KB';
+const fileURL=(id,dl)=>`${API}/file/${id}${dl?'?download=1':''}`;
+function filesHTML(fs){if(!fs||!fs.length)return'';
+  return `<div class="files">${fs.map(f=>IMG.test(f.mime)?`<button type="button" class="thumb" data-img="${f.id}" aria-label="Pokaż zdjęcie ${esc(f.name)}"><img src="${fileURL(f.id)}" alt="" loading="lazy"></button>`
+    :`<a class="fchip" href="${fileURL(f.id,f.mime!=='application/pdf')}" ${f.mime==='application/pdf'?'target="_blank" rel="noopener"':'download'}><span class="ext${f.mime==='application/pdf'?' pdf':''}">${esc(extOf(f.name))}</span><span class="nm">${esc(f.name)}</span><small>${kb(f.size)}</small></a>`).join('')}</div>`;}
+function weeksHTML(list){
+  const g=new Map(),W0=+monday(today());list.forEach(e=>{const k=+monday(parse(e.day));if(!g.has(k))g.set(k,[]);g.get(k).push(e);});
+  return [...g].map(([k,arr])=>{const a=new Date(k),b=new Date(k+6*864e5),n=Math.round((k-W0)/(7*864e5));
+    const lab=n===0?'Ten tydzień':n===1?'Przyszły tydzień':n===-1?'Poprzedni tydzień':n>1?`Za ${n} ${plural(n,'tydzień','tygodnie','tygodni')}`:`${-n} ${plural(-n,'tydzień','tygodnie','tygodni')} temu`;
+    const range=`${a.getDate()}${a.getMonth()!==b.getMonth()?' '+MONTHS_G[a.getMonth()]:''} – ${b.getDate()} ${MONTHS_G[b.getMonth()]}${b.getFullYear()!==today().getFullYear()?' '+b.getFullYear():''}`;
+    return `<section class="wk"><h2><span>${lab}</span><span>${range}</span></h2>${arr.map(rowHTML).join('')}</section>`;}).join('');}
+function renderList(){
+  const t=iso(today()),past=ITEMS.filter(x=>x.day<t),up=ITEMS.filter(x=>x.day>=t);let h='';
+  if(!ITEMS.length)h=`<div class="empty"><b>Nie ma jeszcze żadnych terminów</b>Dodaj pierwszy: kolokwium, zaliczenie, projekt albo egzamin. Wystarczy kliknąć „Dodaj termin” albo dzień w kalendarzu.</div>`;
+  else{
+    if(showPast&&past.length)h+=weeksHTML(past);
+    h+=up.length?weeksHTML(up):`<div class="empty"><b>Nic przed nami</b>Wszystkie zapisane terminy już minęły. Dodaj nowe, gdy prowadzący je podadzą.</div>`;
+    if(past.length)h+=`<button type="button" class="more" id="toggle-past">${showPast?'Ukryj minione terminy':`Pokaż minione terminy (${past.length})`}</button>`;
+  }
+  h+=`<p class="foot">Terminy dodają osoby z roku. Widzisz błąd? Popraw go ikoną ołówka przy terminie.</p>`;
+  $('#list').innerHTML=h;
+  $('#toggle-past')&&($('#toggle-past').onclick=()=>{showPast=!showPast;renderList();});
+}
+$('#list').onclick=e=>{const ed=e.target.closest('[data-edit]'),dl=e.target.closest('[data-del]'),im=e.target.closest('[data-img]');
+  if(im){$('#lb-img').src=fileURL(im.dataset.img);$('#lb-open').href=fileURL(im.dataset.img);$('#lb').showModal();return;}
+  if(ed)openForm(ITEMS.find(x=>x.id==ed.dataset.edit));
+  if(dl)openDel(ITEMS.find(x=>x.id==dl.dataset.del));};
+
+/* ---------- formularz ---------- */
+let editing=null, newFiles=[], removed=new Set();
+const OK_EXT=new Set('jpg jpeg png webp gif heic pdf txt csv md doc docx xls xlsx ppt pptx odt ods odp rtf zip rar 7z py java c cpp sql r ipynb'.split(' '));
+const MAX_FILES=8, MAX_FILE=15e6, MAX_BATCH=45e6;
+function paintFiles(){const old=(editing&&editing.files||[]).filter(f=>!removed.has(f.id));
+  $('#f-files').innerHTML=old.map(f=>`<div class="att-i">${IMG.test(f.mime)?`<img src="${fileURL(f.id)}" alt="">`:`<span class="ext">${esc(extOf(f.name))}</span>`}<span class="nm">${esc(f.name)}</span><small>${kb(f.size)}</small><button type="button" data-rm-old="${f.id}" aria-label="Usuń ${esc(f.name)}">×</button></div>`).join('')
+   +newFiles.map((f,i)=>`<div class="att-i">${f.preview?`<img src="${f.preview}" alt="">`:`<span class="ext">${esc(extOf(f.name))}</span>`}<span class="nm">${esc(f.name)}</span><small>${kb(f.size)}</small><button type="button" data-rm-new="${i}" aria-label="Usuń ${esc(f.name)}">×</button></div>`).join('');
+  $('#f-addfile').hidden=old.length+newFiles.length>=MAX_FILES;}
+$('#f-files').onclick=e=>{const o=e.target.closest('[data-rm-old]'),n=e.target.closest('[data-rm-new]');
+  if(o)removed.add(+o.dataset.rmOld); if(n)newFiles.splice(+n.dataset.rmNew,1); paintFiles();};
+$('#f-addfile').onclick=()=>$('#f-file').click();
+const readURL=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(f);});
+async function shrink(file){   // zdjęcia z telefonu: do ok. 1600 px i JPEG, żeby szybko się wysyłały i wczytywały
+  if(!/^image\/(jpeg|png|webp)$/.test(file.type))return null;
+  try{const bmp=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+    if(k===1&&file.size<700e3){bmp.close&&bmp.close();return null;}
+    const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);bmp.close&&bmp.close();
+    const url=c.toDataURL('image/jpeg',.85);return{url,size:Math.round((url.length-23)*3/4),name:file.name.replace(/\.[^.]+$/,'')+'.jpg'};}catch(_){return null;}}
+$('#f-file').onchange=async e=>{const err=$('#f-err');err.textContent='';const inp=e.target,list=[...inp.files];
+  for(const file of list){
+    const ext=(file.name.split('.').pop()||'').toLowerCase();
+    if(!file.name.includes('.')||!OK_EXT.has(ext)){err.textContent=`Nie można dołączyć „${file.name}”. Pasują zdjęcia, PDF, dokumenty Office, tekst i ZIP.`;continue;}
+    const have=(editing&&editing.files||[]).filter(f=>!removed.has(f.id)).length+newFiles.length;
+    if(have>=MAX_FILES){err.textContent=`Do jednego terminu można dołączyć najwyżej ${MAX_FILES} plików.`;break;}
+    const sm=await shrink(file); let url,size,name=file.name;
+    if(sm){url=sm.url;size=sm.size;name=sm.name;}else{if(file.size>MAX_FILE){err.textContent=`Plik „${file.name}” jest za duży (najwyżej 15 MB).`;continue;}try{url=await readURL(file);}catch(_){err.textContent=`Nie udało się odczytać pliku „${file.name}”.`;continue;}size=file.size;}
+    newFiles.push({name,size,data:url,preview:/^data:image\/(jpeg|png|webp|gif)/.test(url)?url:''});
+  }
+  inp.value='';   // dopiero po odczycie — wcześniejsze czyszczenie unieważnia pliki w części przeglądarek
+  if(newFiles.reduce((a,f)=>a+f.size,0)>MAX_BATCH){err.textContent='Za dużo naraz. Zapisz część plików, a resztę dodaj w kolejnej edycji.';}
+  paintFiles();};
+$('#f-types').innerHTML=Object.entries(TYPES).map(([k,t])=>`<label style="--c:${t.c}"><input type="radio" name="type" value="${k}"><span><i></i>${t.l}</span></label>`).join('');
+function openForm(item,day){
+  editing=item||null; const f=item||{day:day||iso(today()),time:'',type:'kolokwium',subject:'',title:'',place:'',note:''};
+  $('#f-title').textContent=item?'Popraw termin':'Nowy termin';
+  $('#f-subject').value=f.subject;$('#f-what').value=f.title;$('#f-day').value=f.day;$('#f-time').value=f.time;$('#f-place').value=f.place;$('#f-note').value=f.note;
+  document.querySelectorAll('#f-types input').forEach(r=>r.checked=r.value===f.type);
+  const pw=store.get(PWK);$('#f-pw').value=pw;$('#f-pwbox').hidden=!!pw;$('#f-err').textContent='';$('#f-del').hidden=!item;$('#f-save').disabled=false;
+  $('#f-save').textContent=item?'Zapisz zmiany':'Zapisz termin';
+  newFiles=[];removed=new Set();paintFiles();
+  $('#dlg').showModal();setTimeout(()=>(item?$('#f-subject'):$('#f-subject')).focus(),30);
+}
+$('#add-btn').onclick=()=>openForm(null);
+$('#f-cancel').onclick=()=>$('#dlg').close();
+$('#f-del').onclick=()=>{const it=editing;$('#dlg').close();openDel(it);};
+$('#form').onsubmit=async ev=>{ev.preventDefault();const err=$('#f-err');err.textContent='';
+  const body={subject:$('#f-subject').value.trim(),type:(document.querySelector('#f-types input:checked')||{}).value||'',title:$('#f-what').value.trim(),
+    day:$('#f-day').value,time:$('#f-time').value,place:$('#f-place').value.trim(),note:$('#f-note').value.trim(),password:$('#f-pw').value.trim(),
+    files_add:newFiles.map(f=>({name:f.name,data:f.data})),files_remove:[...removed]};
+  if(!body.subject){err.textContent='Podaj przedmiot.';$('#f-subject').focus();return;}
+  if(!body.type){err.textContent='Wybierz rodzaj terminu.';return;}
+  if(!body.day){err.textContent='Podaj datę.';$('#f-day').focus();return;}
+  if(!body.password){$('#f-pwbox').hidden=false;err.textContent='Wpisz hasło roku, żeby zapisać termin.';$('#f-pw').focus();return;}
+  if(newFiles.reduce((a,f)=>a+f.size,0)>MAX_BATCH){err.textContent='Za dużo naraz. Zapisz część plików, a resztę dodaj w kolejnej edycji.';return;}
+  const btn=$('#f-save'),lab=btn.textContent;btn.disabled=true;if(newFiles.length)btn.textContent='Wysyłam pliki…';
+  try{
+    await req(editing?`${API}/${editing.id}`:API,{method:editing?'PUT':'POST',body:JSON.stringify(body)});
+    store.set(PWK,body.password,$('#f-remember').checked);
+    $('#dlg').close();toast(editing?'Zapisano zmiany':'Dodano termin');
+    const d=parse(body.day);view=new Date(d.getFullYear(),d.getMonth(),1);await load();
+  }catch(e){
+    if(e.status===403){store.del(PWK);$('#f-pwbox').hidden=false;$('#f-pw').value='';$('#f-pw').focus();err.textContent='Nieprawidłowe hasło. Wpisz hasło roku jeszcze raz.';}
+    else err.textContent=e.message;
+    btn.disabled=false;btn.textContent=lab;}
+};
+
+/* ---------- usuwanie ---------- */
+let deleting=null;
+function openDel(item){if(!item)return;deleting=item;
+  $('#d-what').textContent=`${TYPES[item.type].l}: ${item.subject}${item.title?', '+item.title:''}, ${parse(item.day).getDate()} ${MONTHS_G[parse(item.day).getMonth()]}.`;
+  const pw=store.get(PWK);$('#d-pw').value=pw;$('#d-pwbox').hidden=!!pw;$('#d-err').textContent='';$('#d-ok').disabled=false;$('#ddlg').showModal();}
+$('#d-cancel').onclick=()=>$('#ddlg').close();
+$('#d-ok').onclick=async()=>{const pw=$('#d-pw').value.trim(),err=$('#d-err');
+  if(!pw){$('#d-pwbox').hidden=false;err.textContent='Wpisz hasło roku, żeby usunąć termin.';$('#d-pw').focus();return;}
+  $('#d-ok').disabled=true;
+  try{await req(`${API}/${deleting.id}/delete`,{method:'POST',body:JSON.stringify({password:pw})});
+    $('#ddlg').close();toast('Usunięto termin');await load();}
+  catch(e){if(e.status===403){store.del(PWK);$('#d-pwbox').hidden=false;$('#d-pw').value='';$('#d-pw').focus();err.textContent='Nieprawidłowe hasło.';}else err.textContent=e.message;$('#d-ok').disabled=false;}
+};
+
+$('#lb-close').onclick=()=>$('#lb').close();$('#lb').onclick=e=>{if(e.target.id==='lb'||e.target.id==='lb-img')$('#lb').close();};
+let _tt;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(_tt);_tt=setTimeout(()=>el.classList.remove('on'),2200);}
+load();
+setInterval(()=>{if(!document.hidden&&!$('#dlg').open&&!$('#ddlg').open&&!$('#lb').open)load();},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
+</script>
+</body>
+</html>
