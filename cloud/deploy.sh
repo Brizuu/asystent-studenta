@@ -22,11 +22,14 @@ fi
 $SUDO systemctl enable --now docker >/dev/null 2>&1 || true
 
 say "Konfiguracja (administratorzy: $ADMINS, port lokalny: $PORT)"
+# własne ustawienia dopisane ręcznie do .env (np. hasło strony terminów) przetrwają aktualizację
+KEEP="$(grep -E '^(TERMINY_PASSWORD)=' .env 2>/dev/null || true)"
 cat > .env <<CONF
 ALLOWED_ORIGINS=http://127.0.0.1:8000,http://localhost:8000
 ADMIN_EMAILS=$ADMINS
 PORT=$PORT
 CONF
+[ -n "$KEEP" ] && printf '%s\n' "$KEEP" >> .env
 
 # Pliki aplikacji dla wersji webowej (/asystent/app/): w paczce są już w app/, w repo — katalog wyżej
 APPFILES="server.py db.py finanse.py zadania.py quiz.py komunikacja.py sync.py importer.py aktualizacje.py nagrania.py usos.py web.py index.html logo.png icon-192.png icon-512.png VERSION"
