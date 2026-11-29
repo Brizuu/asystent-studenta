@@ -90,6 +90,7 @@ CREATE TABLE IF NOT EXISTS notebooks (
     purpose     TEXT DEFAULT '',
     description TEXT DEFAULT '',
     teacher     TEXT DEFAULT '',
+    teachers    TEXT DEFAULT '',     -- JSON: [{role, name, email}] — kilku prowadzących (wykład, ćwiczenia…)
     email       TEXT DEFAULT '',
     room        TEXT DEFAULT '',
     theme       TEXT DEFAULT 'midnight',
@@ -140,6 +141,7 @@ _MIGRATIONS = [
     ("notebooks", "description", "ALTER TABLE notebooks ADD COLUMN description TEXT DEFAULT ''"),
     ("notebooks", "teacher",     "ALTER TABLE notebooks ADD COLUMN teacher TEXT DEFAULT ''"),
     ("notebooks", "email",       "ALTER TABLE notebooks ADD COLUMN email TEXT DEFAULT ''"),
+    ("notebooks", "teachers",    "ALTER TABLE notebooks ADD COLUMN teachers TEXT DEFAULT ''"),
     ("notebooks", "room",        "ALTER TABLE notebooks ADD COLUMN room TEXT DEFAULT ''"),
     ("notebooks", "theme",       "ALTER TABLE notebooks ADD COLUMN theme TEXT DEFAULT 'midnight'"),
     ("notes",     "purpose",     "ALTER TABLE notes ADD COLUMN purpose TEXT DEFAULT ''"),

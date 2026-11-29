@@ -3457,6 +3457,46 @@ html.lite .ai-spin{animation-duration:1.2s}
 .tour-img+.tour-img{margin-top:8px}.tour-img.narrow{max-width:300px}
 @media(max-width:820px){.st-stat-act{margin-left:0}.st-stat-act .btn{flex:1;justify-content:center;min-height:44px}.st-vsteps li{gap:12px}.st-alt>summary{padding:16px 18px}.st-alt>:not(summary){margin-left:18px;margin-right:18px}}
 
+/* notatki na kolokwium / zaliczenie / egzamin */
+.note-item.exam{border-left:3px solid var(--ec)!important;background:color-mix(in srgb,var(--ec) 9%,rgba(255,255,255,.035))}
+.note-item.exam .nicon{stroke:var(--ec)}
+.exbadge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px 3px 8px;border-radius:999px;font-size:12px;font-weight:800;color:var(--ec);
+  background:color-mix(in srgb,var(--ec) 16%,transparent);border:1px solid color-mix(in srgb,var(--ec) 38%,transparent);white-space:nowrap}
+.exbadge svg{width:13px;height:13px}
+.sechead .schl{text-transform:none!important;letter-spacing:0!important;font-size:13px}
+.sechead.exam-sec .schl{color:var(--ink);font-weight:800}
+.sechead.exam-sec .sccount{background:color-mix(in srgb,#E3B25C 22%,transparent);color:#F0C56E}
+.nbexam{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;font-weight:700;color:#F0C56E;background:rgba(227,178,92,.14)}
+.exam-strip{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin:0 0 12px;padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.45;
+  background:color-mix(in srgb,var(--ec) 13%,transparent);border:1px solid color-mix(in srgb,var(--ec) 35%,transparent)}
+.exam-strip[hidden]{display:none}
+.exam-strip svg{width:17px;height:17px;flex:none;color:var(--ec)}
+.exam-strip b{color:var(--ec);font-weight:800}.exam-strip span{color:var(--ink-soft)}
+#pane-note .nhead.exam{box-shadow:inset 0 3px 0 var(--ec)}
+
+/* prowadzący zeszytu */
+.tch-list{display:flex;flex-direction:column;gap:8px}
+.tch-row{display:grid;grid-template-columns:150px minmax(0,1fr) 34px;gap:8px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.tch-row:last-child{border-bottom:0;padding-bottom:0}
+.tch-row .tch-mail{grid-column:1 / 3;grid-row:2}
+.tch-row .tch-x{grid-column:3;grid-row:1}
+.tch-row select,.tch-row input{min-width:0}
+.tch-x{width:34px;height:38px;border:0;border-radius:10px;background:transparent;color:var(--ink-dim);font-size:19px;cursor:pointer}
+.tch-x:hover{background:rgba(255,255,255,.07);color:var(--ink)}
+.tch-add{align-self:flex-start;margin-top:8px}
+.nbi-tch{display:flex;flex-wrap:wrap;gap:6px 14px}
+.tch-chip{display:inline-flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.tch-chip b{color:var(--ink-soft);font-weight:700}
+.tch-chip a{color:var(--accent-text,var(--accent));font-size:.95em}
+@media(max-width:820px){.tch-row{grid-template-columns:minmax(0,1fr) 34px}.tch-row .tch-role{grid-column:1}.tch-row .tch-name,.tch-row .tch-mail{grid-column:1 / 2}.tch-row .tch-x{grid-column:2;grid-row:1}}
+
+/* import planu z USOS: wybór trybu */
+.ics-ch{display:flex;flex-direction:column;gap:10px;margin:16px 0 4px}
+.ics-opt{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--ink);font:inherit;cursor:pointer;transition:background .15s,border-color .15s}
+.ics-opt:hover{background:rgba(255,255,255,.06);border-color:rgba(141,182,255,.4)}
+.ics-opt.rec{border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.ics-opt b{font-size:15.5px}.ics-opt small{color:var(--ink-soft);font-size:13.5px;line-height:1.5}
+
 /* ===================== PORADNIK (przewodnik po aplikacji) ===================== */
 .tour-hole{position:fixed;z-index:400;border-radius:14px;pointer-events:none;box-shadow:0 0 0 2px var(--accent),0 0 0 200vmax rgba(5,8,14,.72);
   transition:top .35s var(--ease,ease),left .35s var(--ease,ease),width .35s var(--ease,ease),height .35s var(--ease,ease),opacity .2s}
@@ -4089,6 +4129,7 @@ html.lite .ai-spin{animation-duration:1.2s}
           <div id="ed-body" style="display:none">
             <div class="nhead">
               <div class="nhead-main">
+                <div class="exam-strip" id="exam-strip" hidden></div>
                 <div class="ntitle-row"><textarea class="ntitle" id="note-title" rows="1" placeholder="Tytuł notatki" spellcheck="false"></textarea><span class="note-tbadge" id="note-tbadge"></span></div>
                 <div class="nsub" id="note-sub"></div>
                 <div class="nhead-acts">
@@ -5005,11 +5046,27 @@ function renderTasks(list,sel,emptyMsg){
 }
 async function importIcs(inp){
   const f=inp.files[0]; inp.value=''; if(!f)return;
-  const r=await api('/import/ics',{method:'POST',body:JSON.stringify({data:await f.text()})});
+  const data=await f.text(); let st={count:0}; try{st=await api('/import/ics/status');}catch(_){}
+  if(!st.count){icsSend(data,false);return;}
+  const d=x=>new Date(x+'T00:00').toLocaleDateString('pl-PL',{day:'numeric',month:'short',year:'numeric'});
+  $('#modal').style.maxWidth='520px';
+  $('#modal').innerHTML=`<h3>Jak zaimportować nowy plan?</h3>
+    <div class="msub">W planie jest już ${st.count} ${plural(st.count,'zajęcie','zajęcia','zajęć')} z poprzedniego importu (${d(st.first)} – ${d(st.last)}).</div>
+    <div class="ics-ch">
+      <button type="button" class="ics-opt rec" data-r="1"><b>Zastąp poprzedni plan</b><small>Zalecane po zmianach w USOS. Zajęcia z nowego pliku zastąpią stare w tym samym okresie, więc nic nie będzie podwójnie. Twoje notatki i powiązania przy zajęciach, które nadal są w planie, zostają.</small></button>
+      <button type="button" class="ics-opt" data-r="0"><b>Tylko dodaj i zaktualizuj</b><small>Nic nie usuwa. Przydatne, gdy importujesz plan innego przedmiotu albo drugiego kierunku.</small></button>
+    </div>
+    <div class="actions"><button class="btn ghost" onclick="closeModal()">Anuluj</button></div>`;
+  $$('#modal .ics-opt').forEach(b=>b.onclick=()=>{closeModal();icsSend(data,b.dataset.r==='1');});
+  openModal();
+}
+async function icsSend(data,replace){
+  const r=await api('/import/ics',{method:'POST',body:JSON.stringify({data,replace})});
   if(r.detail){popout({icon:'warn',title:'Nie udało się zaimportować planu',text:r.detail});return;}
   const d=x=>new Date(x+'T00:00').toLocaleDateString('pl-PL',{day:'numeric',month:'short',year:'numeric'});
-  popout({icon:'ok',title:'Plan zaimportowany',text:`${r.added} ${plural(r.added,'nowe zajęcia','nowe zajęcia','nowych zajęć')}${r.updated?` · ${r.updated} zaktualizowanych`:''}\n${d(r.first)} – ${d(r.last)}`,
-    hint:'Po zmianach w USOS zaimportuj plik ponownie — plan się zaktualizuje, bez dublowania.'});
+  const parts=[r.added?`${r.added} ${plural(r.added,'nowe zajęcia','nowe zajęcia','nowych zajęć')}`:'',r.updated?`${r.updated} zaktualizowanych`:'',r.removed?`${r.removed} ${plural(r.removed,'stare usunięte','stare usunięte','starych usuniętych')}`:''].filter(Boolean);
+  popout({icon:'ok',title:replace?'Plan zastąpiony':'Plan zaimportowany',text:`${parts.join(', ')}\n${d(r.first)} – ${d(r.last)}`,
+    hint:replace?'':'Po zmianach w USOS wybierz „Zastąp poprzedni plan”, żeby zajęcia nie dublowały się w kalendarzu.'});
   $('#plan-date').value=r.first>todayISO()?r.first:todayISO(); loadPlan();
 }
 async function toggleTask(id,done){await api('/tasks/'+id,{method:'PATCH',body:JSON.stringify({done:!!done})});refresh();}
@@ -6785,7 +6842,7 @@ async function importShare(sid){
       await api('/notes/'+r.id,{method:'PATCH',body:JSON.stringify({content:sanitizeBlocks(n.content)})}); return r.id;};
     let nbId, noteId;
     if(isNb){
-      nbId=(await api('/notebooks',{method:'POST',body:JSON.stringify({name,color:/^#[0-9a-f]{6}$/i.test(P.color||'')?P.color:'#8b7cff',purpose:P.purpose||'',description:P.description||'',teacher:P.teacher||'',room:P.room||''})})).id;
+      nbId=(await api('/notebooks',{method:'POST',body:JSON.stringify({name,color:/^#[0-9a-f]{6}$/i.test(P.color||'')?P.color:'#8b7cff',purpose:P.purpose||'',description:P.description||'',teacher:P.teacher||'',teachers:P.teachers||'',room:P.room||''})})).id;
       for(const n of (P.notes||[]))await mkNote(nbId,n);
     }else{
       nbId=cb.get();
@@ -7126,7 +7183,7 @@ async function sendShare(kind,title,payload,{to=[],groups=[],note=''}){
 async function notePayload(id){const n=await api('/notes/'+id);const title=n.title||'Bez tytułu';return {title,payload:{title,purpose:n.purpose,description:n.description,content:n.content}};}
 async function nbPayload(id){const nb=allNotebooks.find(x=>x.id===id)||(await api('/notebooks')).find(x=>x.id===id); if(!nb)return null;
   const list=await api('/notes?notebook_id='+nb.id), notes=await Promise.all(list.map(x=>api('/notes/'+x.id)));
-  return {title:nb.name,payload:{name:nb.name,color:nb.color,purpose:nb.purpose,description:nb.description,teacher:nb.teacher,room:nb.room,
+  return {title:nb.name,payload:{name:nb.name,color:nb.color,purpose:nb.purpose,description:nb.description,teacher:nb.teacher,teachers:nb.teachers||'',room:nb.room,
     notes:notes.map(n=>({title:n.title,purpose:n.purpose,description:n.description,content:n.content}))}};}
 async function planPayload(kind,base){const all=(await api('/tasks')).filter(t=>t.kind!=='Zadanie'), R=planRange(kind,base), T=all.filter(t=>t.date>=R.from&&t.date<=R.to);
   return {title:'Plan: '+R.label,count:T.length,label:R.label,payload:{range:kind,from:R.from,to:R.to,label:R.label,
@@ -7146,7 +7203,7 @@ async function shareCurrent(kind,nbId){
     const nb=allNotebooks.find(x=>x.id===(nbId??nbActive)); if(!nb)return; title=nb.name;
     const list=await api('/notes?notebook_id='+nb.id);
     const notes=await Promise.all(list.map(x=>api('/notes/'+x.id)));
-    payload={name:nb.name,color:nb.color,purpose:nb.purpose,description:nb.description,teacher:nb.teacher,room:nb.room,
+    payload={name:nb.name,color:nb.color,purpose:nb.purpose,description:nb.description,teacher:nb.teacher,teachers:nb.teachers||'',room:nb.room,
       notes:notes.map(n=>({title:n.title,purpose:n.purpose,description:n.description,content:n.content}))};
   }
   $('#modal').style.maxWidth='460px';
@@ -7484,8 +7541,8 @@ async function loadNauka(){
     <div class="nbcard ${nb.id===nbActive?'on':''}" onclick="selectNotebook(${nb.id})" title="${escAttr(nb.description||'')}">
       <span class="nbcover" style="--c:${nb.color}">${esc((nb.name||'?').trim().charAt(0).toUpperCase())}</span>
       <div class="nbcard-main">
-        <div class="nbcard-top"><span class="nbname">${esc(nb.name)}</span>${nb.teacher?`<span class="nbteacher">${esc(nb.teacher)}</span>`:''}</div>
-        <div class="nbcard-meta">${nb.purpose?`<span class="nbchip">${esc(nb.purpose)}</span>`:''}<span>${nb.notes} ${plural(nb.notes,'notatka','notatki','notatek')}</span>${nb.last_edit?`<span class="nbdot">·</span><span>edytowano ${fmtDate(nb.last_edit)}</span>`:''}</div>
+        <div class="nbcard-top"><span class="nbname">${esc(nb.name)}</span>${nbTeachers(nb).length?`<span class="nbteacher">${esc(nbTeachers(nb).map(t=>t.name).join(', '))}</span>`:''}</div>
+        <div class="nbcard-meta">${nb.purpose?`<span class="nbchip">${esc(nb.purpose)}</span>`:''}<span>${nb.notes} ${plural(nb.notes,'notatka','notatki','notatek')}</span>${nb.exams?`<span class="nbexam">${nb.exams} na zaliczenia</span>`:''}${nb.last_edit?`<span class="nbdot">·</span><span>edytowano ${fmtDate(nb.last_edit)}</span>`:''}</div>
       </div>
       <span class="nbacts">
         <button class="nbbtn" title="Udostępnij zeszyt znajomym" onclick="event.stopPropagation();shareCurrent('notebook',${nb.id})"><svg viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/></svg></button>
@@ -7563,12 +7620,17 @@ function findType(p){ if(!p)return null; const s=String(p).toLowerCase();
   return NOTE_TYPES.find(t=>t.k===s) || NOTE_TYPES.find(t=>t.l.toLowerCase()===s) || NOTE_TYPES.find(t=>s.includes(t.l.toLowerCase())) || {k:s,l:p,i:'M6 3.5h9l3 3V20.5H6z'}; }
 function typeBadge(p,size){ if(!p)return ''; const t=findType(p); return `<span class="pbadge tybadge${size==='big'?' big':''}">${typeSvg(t.i)}<span>${esc(t.l)}</span></span>`; }
 
+/* notatki na kolokwium, zaliczenie, egzamin i sesję: własny kolor, osobna sekcja na górze listy, pasek w notatce */
+const EXAM_COL={kolokwium:'#E3B25C',egzamin:'#E5675F',zaliczenie:'#5A96F2',sesja:'#B08CF0'};
+function examOf(purpose){const t=purpose&&findType(purpose); return t&&EXAM_COL[t.k]?{...t,c:EXAM_COL[t.k]}:null;}
+function examBadge(x){return `<span class="exbadge" style="--ec:${x.c}">${typeSvg(x.i)}<span>${esc(x.l)}</span></span>`;}
 function noteCardHTML(n,col){
-  return `<div class="note-item ${n.id===noteActive?'on':''}" draggable="true" data-nid="${n.id}" style="--nc:${col}" onclick="openNote(${n.id})" title="${escAttr(n.description||'')}">
+  const ex=examOf(n.purpose);
+  return `<div class="note-item ${n.id===noteActive?'on':''}${ex?' exam':''}" draggable="true" data-nid="${n.id}" style="--nc:${ex?ex.c:col}${ex?';--ec:'+ex.c:''}" onclick="openNote(${n.id})" title="${escAttr(n.description||'')}">
       <span class="grab" title="Przeciągnij do grupy">⠿</span>
       <svg class="nicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20a.5.5 0 01-.5.5h-10A.5.5 0 017 20z"/><path d="M14 3.5V8h4M9.5 12h5M9.5 15.5h5"/></svg>
       <div class="nt-main"><span class="nt">${esc(n.title||'Bez tytułu')}</span><span class="dt">${fmtDate(n.updated_at)}</span></div>
-      <div class="nt-side">${typeBadge(n.purpose||'notatka','big')}
+      <div class="nt-side">${ex?examBadge(ex):typeBadge(n.purpose||'notatka','big')}
         <span class="acts"><span class="move" title="Przenieś do grupy" onclick="event.stopPropagation();openGroupMenu(event,${n.id})">⋯</span><span class="del" title="Usuń notatkę" onclick="event.stopPropagation();delNote(${n.id})">✕</span></span></div>
     </div>`;
 }
@@ -7608,6 +7670,9 @@ async function loadNotes(){
   notes.forEach(n=>{ if(!pass(n))return; if(n.group_id!=null && byGroup[n.group_id]) byGroup[n.group_id].push(n); else loose.push(n); });
 
   let html=chips;
+  // 0) notatki na kolokwia i zaliczenia (spoza grup) — zawsze na samej górze
+  const exams=loose.filter(n=>examOf(n.purpose));
+  if(exams.length){ html+=sectionHTML('exam', 'Na kolokwia i zaliczenia', exams.length, exams, col, {group:null}).replace('class="sechead','class="sechead exam-sec'); exams.forEach(n=>loose.splice(loose.indexOf(n),1)); }
   // 1) grupy na górze
   groups.forEach(g=>{ html+=sectionHTML('g:'+g.id, g.name, byGroup[g.id].length, byGroup[g.id], col, {group:g.id}); });
   // 2) separator + notatki tygodniami
@@ -7767,6 +7832,33 @@ function renderThemes(){
 }
 function pickTheme(t){modalTheme=t;renderThemes();}
 
+/* prowadzący zeszytu: lista {role, name, email}; stare zeszyty mają jedno pole teacher (+ email) */
+const TCH_ROLES=['Wykład','Ćwiczenia','Laboratorium','Projekt','Seminarium','Konwersatorium','Lektorat'];
+function nbTeachers(nb){
+  if(!nb)return [];
+  try{const L=JSON.parse(nb.teachers||'[]'); if(Array.isArray(L)&&L.length)return L.filter(t=>t&&(t.name||'').trim());}catch(_){}
+  return nb.teacher?[{role:'',name:nb.teacher,email:nb.email||''}]:[];
+}
+function tchRow(t={}){
+  const opts=TCH_ROLES.map(r=>`<option${r===t.role?' selected':''}>${r}</option>`).join('');
+  const custom=t.role&&!TCH_ROLES.includes(t.role)?`<option selected>${esc(t.role)}</option>`:'';
+  return `<div class="tch-row"><select class="tch-role" aria-label="Rodzaj zajęć"><option value="">Zajęcia…</option>${opts}${custom}</select>
+    <input class="tch-name" placeholder="np. dr Jan Kowalski" value="${escAttr(t.name||'')}" aria-label="Imię i nazwisko">
+    <input class="tch-mail" type="email" placeholder="e-mail (opcjonalnie)" value="${escAttr(t.email||'')}" aria-label="E-mail prowadzącego">
+    <button type="button" class="tch-x" aria-label="Usuń prowadzącego" title="Usuń">×</button></div>`;
+}
+function tchInit(nb){
+  const box=$('#nb-teachers'), L=nbTeachers(nb);
+  box.innerHTML=(L.length?L:[{}]).map(tchRow).join('');
+  box.onclick=e=>{const x=e.target.closest('.tch-x'); if(!x)return; x.closest('.tch-row').remove(); if(!box.children.length)box.insertAdjacentHTML('beforeend',tchRow({}));};
+  $('#nb-tch-add').onclick=()=>{const used=[...box.querySelectorAll('.tch-role')].map(s=>s.value);
+    box.insertAdjacentHTML('beforeend',tchRow({role:TCH_ROLES.find(r=>!used.includes(r))||''})); box.lastElementChild.querySelector('.tch-name').focus();};
+}
+function tchCollect(){
+  const L=[...$$('#nb-teachers .tch-row')].map(r=>({role:r.querySelector('.tch-role').value,name:r.querySelector('.tch-name').value.trim(),email:r.querySelector('.tch-mail').value.trim()})).filter(t=>t.name);
+  // „teacher” i „email” zostają jako skrót dla starszych wersji i podglądów
+  return {teachers:L.length?JSON.stringify(L):'', teacher:L.map(t=>t.name+(t.role&&L.length>1?` (${t.role.toLowerCase()})`:'')).join(', '), email:(L.find(t=>t.email)||{}).email||''};
+}
 function openNbCreator(id=null){
   const nb = id!=null ? allNotebooks.find(n=>n.id===id) : null;
   modalEditId = nb?nb.id:null;
@@ -7781,15 +7873,13 @@ function openNbCreator(id=null){
       <div class="field"><span>Przeznaczenie</span><div id="nb-purpose"></div></div>
       <label class="field"><span>Sala</span><input id="nb-room" placeholder="np. C-14 / 201" value="${v('room')}"></label>
     </div>
-    <div class="frow">
-      <label class="field"><span>Prowadzący</span><input id="nb-teacher" placeholder="np. dr Jan Kowalski" value="${v('teacher')}"></label>
-      <label class="field"><span>E-mail prowadzącego</span><input id="nb-email" type="email" placeholder="jan.kowalski@uczelnia.pl" value="${v('email')}"></label>
-    </div>
+    <div class="field"><span>Prowadzący</span><div class="tch-list" id="nb-teachers"></div>
+      <button type="button" class="btn ghost sm tch-add" id="nb-tch-add">+ Dodaj prowadzącego</button></div>
     <div class="field"><span>Kolor okładki</span><div class="swatches" id="nb-swatches"></div></div>
     <div class="field"><span>Motyw tła</span><div class="themes" id="nb-themes"></div></div>
     <label class="field"><span>Opis (opcjonalnie)</span><textarea id="nb-desc" placeholder="Zakres, semestr, uwagi…">${nb?esc(nb.description||''):''}</textarea></label>
     <div class="actions"><button class="btn ghost" onclick="closeModal()">Anuluj</button><button class="btn" onclick="submitNb()">${nb?'Zapisz zmiany':'Utwórz zeszyt'}</button></div>`;
-  renderSwatches(); renderThemes();
+  renderSwatches(); renderThemes(); tchInit(nb);
   window._cbPurpose=combo($('#nb-purpose'),{items:['Przedmiot','Egzamin','Projekt','Laboratorium','Lektury'].map(x=>({v:x,label:x})),value:nb?nb.purpose||'':'',placeholder:'np. Przedmiot, Egzamin',custom:true,kindIcon:false,customHint:'użyj'});
   openModal(); setTimeout(()=>$('#nb-name')?.focus(),60);
 }
@@ -7797,7 +7887,7 @@ async function submitNb(){
   const name=$('#nb-name').value.trim(); if(!name){$('#nb-name').focus();return;}
   const data={name, color:modalColor, theme:modalTheme,
     purpose:(_cbPurpose.get()||'').trim(), room:$('#nb-room').value.trim(),
-    teacher:$('#nb-teacher').value.trim(), email:$('#nb-email').value.trim(),
+    ...tchCollect(),
     description:$('#nb-desc').value.trim()};
   if(modalEditId!=null){
     await api('/notebooks/'+modalEditId,{method:'PATCH',body:JSON.stringify(data)});
@@ -7818,9 +7908,12 @@ function renderNbInfo(){
   const nb=allNotebooks.find(n=>n.id===nbActive);
   if(!nb){el.style.display='none';el.innerHTML='';return;}
   const bits=[];
-  if(nb.teacher)bits.push(`<span>👤 ${esc(nb.teacher)}</span>`.replace('👤','<b>Prow.</b>'));
+  const T=nbTeachers(nb);
   if(nb.room)bits.push(`<span><b>Sala</b> ${esc(nb.room)}</span>`);
-  if(nb.email)bits.push(`<a href="mailto:${escAttr(nb.email)}">${esc(nb.email)}</a>`);
+  if(T.length){el.style.display='block';
+    el.innerHTML=`<div class="nbi-tch">${T.map(t=>`<span class="tch-chip"><b>${esc(t.role||'Prowadzący')}</b>${esc(t.name)}${t.email?` <a href="mailto:${escAttr(t.email)}">${esc(t.email)}</a>`:''}</span>`).join('')}</div>`
+      +(bits.length?`<div class="nbi-row">${bits.join('<span class="dot">·</span>')}</div>`:'')+(nb.description?`<div class="nbi-desc">${esc(nb.description)}</div>`:'');
+    return;}
   if(!bits.length && !nb.description){el.style.display='none';el.innerHTML='';return;}
   el.style.display='block';
   el.innerHTML=(bits.length?`<div class="nbi-row">${bits.join('<span class="dot">·</span>')}</div>`:'')
@@ -7870,13 +7963,19 @@ async function openNote(id){
   $('#note-title').value=noteData.title||'';
   sizeTitleInput(); setTimeout(sizeTitleInput,300);
   const nb=allNotebooks.find(n=>n.id===noteData.notebook_id);
-  const tb=$('#note-tbadge'); if(tb)tb.innerHTML=noteData.purpose&&noteData.purpose!=='notatka'?typeBadge(noteData.purpose):'';
+  const ex=examOf(noteData.purpose), tb=$('#note-tbadge');
+  if(tb)tb.innerHTML=ex?'':noteData.purpose&&noteData.purpose!=='notatka'?typeBadge(noteData.purpose):'';
+  const es=$('#exam-strip'), nh=$('#ed-body .nhead');
+  if(es){es.hidden=!ex; if(ex){const na={Kolokwium:'na kolokwium',Egzamin:'na egzamin',Zaliczenie:'na zaliczenie',Sesja:'na sesję'}[ex.l]||'na zaliczenie';
+    es.style.setProperty('--ec',ex.c);
+    es.innerHTML=`${typeSvg(ex.i)}<b>Notatka ${na}</b><span>Najważniejsze są ramki „Na pewno będzie”. Sprawdź się quizem albo testem ABCD.</span>`;}}
+  if(nh){nh.classList.toggle('exam',!!ex); if(ex)nh.style.setProperty('--ec',ex.c);}
   const desc=noteData.description?esc(noteData.description):'';
   const line1=desc?`<div class="nsub-line"><span>${desc}</span></div>`:'';
   // linia kontekstu (przedmiot · prowadzący · sala), a „utworzono" osobno pod spodem
   const SV={nb:'<svg viewBox="0 0 24 24"><path d="M4 5.5A2 2 0 016 4h5v16H6a2 2 0 01-2-2z"/><path d="M20 5.5A2 2 0 0018 4h-5v16h5a2 2 0 002-2z"/></svg>',
     t:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20a7 7 0 0114 0"/></svg>',r:'<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0113 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>'};
-  const ctxH=[nb?`<span>${SV.nb}<b>${esc(nb.name)}</b></span>`:'', nb&&nb.teacher?`<span>${SV.t}<b>${esc(nb.teacher)}</b></span>`:'', nb&&nb.room?`<span>${SV.r}sala ${esc(nb.room)}</span>`:''].filter(Boolean).join('');
+  const ctxH=[nb?`<span>${SV.nb}<b>${esc(nb.name)}</b></span>`:'', ...(nb?nbTeachers(nb).map(t=>`<span>${SV.t}${t.role?esc(t.role)+': ':''}<b>${esc(t.name)}</b></span>`):[]), nb&&nb.room?`<span>${SV.r}sala ${esc(nb.room)}</span>`:''].filter(Boolean).join('');
   const ctx=ctxH;
   const made=noteData.created_at?('utworzono '+fmtDate(noteData.created_at)):'';
   $('#note-sub').innerHTML=line1+(ctx?`<div class="nctx">${ctx}</div>`:'')+(made?`<div class="nmade">${esc(made)}</div>`:'');

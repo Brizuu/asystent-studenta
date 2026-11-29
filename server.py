@@ -268,7 +268,8 @@ class Notebook(BaseModel):
     color: str = "#8b7cff"
     purpose: str = ""
     description: str = ""
-    teacher: str = ""
+    teacher: str = ""        # skrót do wyświetlania (starsze wersje aplikacji czytają tylko to pole)
+    teachers: str = ""       # JSON: [{"role": "Wykład", "name": "dr …", "email": "…"}]
     email: str = ""
     room: str = ""
     theme: str = "midnight"
@@ -280,6 +281,7 @@ class NotebookPatch(BaseModel):
     purpose: str | None = None
     description: str | None = None
     teacher: str | None = None
+    teachers: str | None = None
     email: str | None = None
     room: str | None = None
     theme: str | None = None
@@ -307,8 +309,12 @@ def list_notebooks():
                   c.execute("SELECT notebook_id, COUNT(*) n FROM notes GROUP BY notebook_id")}
         last = {r["notebook_id"]: r["m"] for r in
                 c.execute("SELECT notebook_id, MAX(updated_at) m FROM notes GROUP BY notebook_id")}
+        exams = {r["notebook_id"]: r["n"] for r in   # notatki na kolokwium / zaliczenie / egzamin / sesję
+                 c.execute("SELECT notebook_id, COUNT(*) n FROM notes WHERE lower(purpose) IN "
+                           "('kolokwium','egzamin','zaliczenie','sesja') GROUP BY notebook_id")}
     for nb in nbs:
         nb["notes"] = counts.get(nb["id"], 0)
+        nb["exams"] = exams.get(nb["id"], 0)
         nb["last_edit"] = last.get(nb["id"]) or nb.get("created_at")
     return nbs
 
@@ -317,8 +323,8 @@ def list_notebooks():
 def add_notebook(nb: Notebook):
     with get_conn() as c:
         cur = c.execute(
-            "INSERT INTO notebooks(name,color,purpose,description,teacher,email,room,theme) VALUES(?,?,?,?,?,?,?,?)",
-            (nb.name, nb.color, nb.purpose, nb.description, nb.teacher, nb.email, nb.room, nb.theme))
+            "INSERT INTO notebooks(name,color,purpose,description,teacher,teachers,email,room,theme) VALUES(?,?,?,?,?,?,?,?,?)",
+            (nb.name, nb.color, nb.purpose, nb.description, nb.teacher, nb.teachers, nb.email, nb.room, nb.theme))
         return {"id": cur.lastrowid}
 
 
